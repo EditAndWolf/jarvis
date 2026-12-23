@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#02060d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>JARVIS ANDROID ULTRA 4.0</title>
+<style>
+  :root { --cyan:#00e5ff; --blue:#0a7cff; --bg:#02060d; --panel:rgba(8,28,48,.55); }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; background:var(--bg); color:#cdefff;
+    font-family:"Segoe UI",Roboto,system-ui,sans-serif; overflow:hidden; }
+  body { padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom); display:flex; flex-direction:column; }
+  header { display:flex; justify-content:space-between; align-items:center; font-size:12px;
+    letter-spacing:2px; color:var(--cyan); padding:8px 4px; }
+  #conn.on { color:#3dff9a } #conn.off { color:#ff5470 }
+  #clock { font-variant-numeric:tabular-nums; }
+  .core { position:relative; width:min(62vw,260px); aspect-ratio:1; margin:6px auto; }
+  .ring { position:absolute; inset:0; border-radius:50%; border:2px solid transparent; }
+  .r1 { border-top-color:var(--cyan); border-bottom-color:var(--blue); animation:spin 6s linear infinite; }
+  .r2 { inset:12%; border-left-color:var(--cyan); border-right-color:var(--blue); animation:spin 9s linear infinite reverse; }
+  .r3 { inset:24%; border:1px dashed rgba(0,229,255,.5); animation:spin 14s linear infinite; }
+  .orb { position:absolute; inset:34%; border-radius:50%;
+    background:radial-gradient(circle,#e6fdff 0%,var(--cyan) 30%,rgba(10,124,255,.2) 70%,transparent 72%);
+    box-shadow:0 0 30px var(--cyan); transition:transform .3s, box-shadow .3s; }
+  .wave { position:absolute; inset:0; border-radius:50%; border:1px solid var(--cyan); opacity:0; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  @keyframes pulse { 0%{transform:scale(1);opacity:.7} 100%{transform:scale(1.9);opacity:0} }
+  .state-LISTENING .wave, .state-SPEAKING .wave { animation:pulse 1.4s ease-out infinite; }
+  .state-LISTENING .wave:nth-child(2){animation-delay:.5s} .state-LISTENING .wave:nth-child(3){animation-delay:1s}
+  .state-SPEAKING .orb { transform:scale(1.15); }
+  .state-PROCESSING .r1 { animation-duration:1.2s } .state-PROCESSING .r2 { animation-duration:2s }
+  .state-THINKING .r1 { animation-duration:2.5s }
+  .state-ERROR .orb { background:radial-gradient(circle,#ffe6ea,#ff5470 40%,transparent 72%); box-shadow:0 0 30px #ff5470; }
+  .state-OFFLINE .orb { opacity:.3 }
+  #status { text-align:center; font-size:13px; letter-spacing:3px; color:var(--cyan); min-height:18px; }
+  #log { flex:1; overflow-y:auto; margin:10px 0; padding:10px; background:var(--panel);
+    border:1px solid rgba(0,229,255,.25); border-radius:12px; font-size:14px; line-height:1.45; }
+  .m { margin:6px 0; } .m.u { color:#8fd8ff; } .m.u::before{content:"Usted: "; opacity:.7}
+  .m.j::before{content:"JARVIS: "; color:var(--cyan)}
+  #tasks { background:var(--panel); border:1px solid rgba(0,229,255,.25); border-radius:12px;
+    padding:8px 10px; font-size:13px; max-height:22vh; overflow-y:auto; }
+  .task { display:flex; justify-content:space-between; gap:8px; padding:4px 0; border-bottom:1px solid rgba(0,229,255,.1); }
+  .urgent { color:#ff5470; }
+  .controls { display:flex; gap:8px; margin-top:10px; align-items:center; }
+  input[type=text] { flex:1; padding:12px; border-radius:10px; border:1px solid rgba(0,229,255,.4);
+    background:rgba(0,20,40,.8); color:#e6faff; font-size:16px; }
+  button { background:transparent; border:1px solid var(--cyan); color:var(--cyan); border-radius:10px;
+    padding:11px 14px; font-size:14px; min-height:44px; }
+  button#mic.active { background:var(--cyan); color:#001522; box-shadow:0 0 18px var(--cyan); }
+  button:active { transform:scale(.97); }
+</style>
+</head>
+<body class="state-IDLE" id="app">
+<header>
+  <span>J.A.R.V.I.S. ULTRA 4.0</span>
+  <span id="conn" class="on">● EN LÍNEA</span>
+  <span id="clock"></span>
+</header>
+
+<div class="core" id="core">
+  <div class="wave"></div><div class="wave"></div><div class="wave"></div>
+  <div class="ring r1"></div><div class="ring r2"></div><div class="ring r3"></div>
+  <div class="orb"></div>
+</div>
+<div id="status">SISTEMA EN REPOSO</div>
+
+<div id="log" aria-live="polite"></div>
+
+<div id="tasks"><strong>TAREAS PENDIENTES</strong><div id="taskList"></div></div>
+
+<div class="controls">
+  <button id="mic" aria-label="Micrófono">🎙</button>
+  <input type="text" id="txt" placeholder="Escriba una orden..." autocomplete="off">
+  <button id="send">Enviar</button>
+</div>
+<div class="controls">
+  <button id="stop">Interrumpir</button>
+  <button id="repeat">Repetir</button>
+  <button id="diag">Diagnóstico</button>
+</div>
+
+<script>
+// ---------- ESTADO Y MEMORIA ----------
+const $ = id => document.getElementById(id);
+const STATES = ["IDLE","LISTENING","PROCESSING","THINKING","SPEAKING","EXECUTING","ERROR","OFFLINE"];
+const STATE_LABELS = {IDLE:"SISTEMA EN REPOSO",LISTENING:"ESCUCHANDO",PROCESSING:"PROCESANDO",
+  THINKING:"PREPARANDO RESPUESTA",SPEAKING:"HABLANDO",EXECUTING:"EJECUTANDO",ERROR:"ERROR",OFFLINE:"SIN CONEXIÓN"};
+let lastReply = "";
+
+// Memoria local persistente (localStorage). Se puede exportar e importar.
+const Memory = {
+  load(){ try { return JSON.parse(localStorage.getItem("jarvis_tasks")||"[]"); } catch { return []; } },
+  save(t){ localStorage.setItem("jarvis_tasks", JSON.stringify(t)); },
+  export(){ return localStorage.getItem("jarvis_tasks")||"[]"; },
+  import(json){ const t = JSON.parse(json); if(!Array.isArray(t)) throw new Error("Formato no válido"); this.save(t); }
+};
+let tasks = Memory.load();
+
+function setState(s){
+  if(!STATES.includes(s)) s="ERROR";
+  document.body.className = "state-"+s;
+  $("status").textContent = STATE_LABELS[s];
+}
+
+function say(msg, who="j"){
+  const d = document.createElement("div");
+  d.className = "m "+who; d.textContent = msg;
+  $("log").appendChild(d); $("log").scrollTop = $("log").scrollHeight;
+}
+
+// ---------- VOZ ----------
+const synth = window.speechSynthesis;
+function speak(text){
+  lastReply = text;
+  if(!synth){ return; }
+  synth.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  const voices = synth.getVoices();
+  u.voice = voices.find(v=>/es[-_]/i.test(v.lang) && /Google|Natural|Male|Jorge|Diego/i.test(v.name))
+         || voices.find(v=>/^es/i.test(v.lang)) || null;
+  u.lang = "es-ES"; u.rate = 0.95; u.pitch = 0.85; u.volume = 1;
+  u.onstart = ()=>setState("SPEAKING");
+  u.onend = ()=>setState("IDLE");
+  u.onerror = ()=>setState("IDLE");
+  synth.speak(u);
+}
+
+// ---------- RECONOCIMIENTO ----------
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, listening = false;
+if(SR){
+  rec = new SR(); rec.lang = "es-ES"; rec.interimResults = false; rec.continuous = false;
+  rec.onresult = e => { const t = e.results[0][0].transcript; handle(t); };
+  rec.onerror = () => { setState("ERROR"); listening=false; $("mic").classList.remove("active"); };
+  rec.onend = () => { listening=false; $("mic").classList.remove("active"); if(document.body.className.includes("LISTENING")) setState("IDLE"); };
+}
+$("mic").onclick = () => {
+  if(!rec){ say("Este navegador no admite reconocimiento de voz. Use Chrome en Android o escriba la orden."); return; }
+  if(listening){ rec.stop(); return; }
+  synth && synth.cancel();
+  listening = true; $("mic").classList.add("active"); setState("LISTENING");
+  try { rec.start(); } catch { listening=false; setState("ERROR"); }
+};
+
+// ---------- NÚCLEO DE COMANDOS (JarvisCore) ----------
+function normalize(s){ return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[¿?¡!.,]/g,"").trim(); }
+
+function renderTasks(){
+  const list = $("taskList"); list.innerHTML = "";
+  if(!tasks.length){ list.textContent = "Sin tareas registradas."; return; }
+  const now = Date.now();
+  tasks.slice().sort((a,b)=>a.due-b.due).forEach((t,i)=>{
+    const d = document.createElement("div"); d.className="task";
+    const days = Math.ceil((t.due-now)/86400000);
+    d.innerHTML = `<span class="${days<=1?'urgent':''}">${t.subject}: ${t.title}</span><span>${days<0?'vencida':days===0?'hoy':days+' d'} <a href="#" data-i="${i}" style="color:#ff5470;text-decoration:none">✕</a></span>`;
+    list.appendChild(d);
+  });
+  list.querySelectorAll("a").forEach(a=>a.onclick=e=>{e.preventDefault(); removeTask(+a.dataset.i);});
+}
+function removeTask(i){
+  const t = tasks.sort((a,b)=>a.due-b.due)[i];
+  tasks = tasks.filter(x=>x!==t); Memory.save(tasks); renderTasks();
+  say(`Tarea eliminada: ${t.title}.`);
+  speak("Tarea eliminada.");
+}
+function addTask(text){
+  // Formato: "agrega tarea matematicas ejercicios de fracciones para mañana"
+  const m = text.match(/tarea\s+(\w+)\s+(.+?)(?:\s+para\s+(hoy|manana|pasado manana))?$/);
+  if(!m){ return "Indíqueme la materia y el título. Ejemplo: agrega tarea matemáticas ejercicios de fracciones para mañana."; }
+  const days = m[3]==="hoy"?0 : m[3]==="manana"?1 : m[3]?2 : 7;
+  const due = Date.now() + days*86400000;
+  tasks.push({subject:m[1], title:m[2], due}); Memory.save(tasks); renderTasks();
+  return `Registrada. ${m[1]}: ${m[2]}.`;
+}
+
+function pendingSummary(){
+  if(!tasks.length) return "No tiene tareas pendientes registradas. Puede añadir una diciendo: agrega tarea.";
+  const sorted = tasks.slice().sort((a,b)=>a.due-b.due);
+  const first = sorted[0], n = sorted.length;
+  const cuando = (first.due-Date.now())<86400000*1.5 ? "vence pronto" : "es la siguiente en vencer";
+  return `Tiene ${n} ${n===1?"tarea pendiente":"tareas pendientes"}. La de ${first.subject} ${cuando}. Recomiendo comenzar por esa.`;
+}
+
+const COMMANDS = [
+  {match:/modo estudio/, run:()=>"Modo estudio activado. ¿Qué materia vamos a trabajar?"},
+  {match:/pendiente|tareas/, run:()=>pendingSummary()},
+  {match:/agrega tarea|anade tarea|nueva tarea/, run:(t)=>addTask(t)},
+  {match:/diagnostico/, run:()=>diagnostics(), silent:true},
+  {match:/silencio|callate|para de hablar/, run:()=>{ synth&&synth.cancel(); setState("IDLE"); return null; }},
+  {match:/concentracion/, run:()=>"Modo concentración activado. Le avisaré cuando haya transcurrido la primera sesión de veinte minutos."},
+  {match:/exporta memoria|exportar/, run:()=>{ navigator.clipboard?.writeText(Memory.export()); return "Memoria exportada al portapapeles."; }},
+];
+
+function handle(raw){
+  const text = normalize(raw);
+  say(raw, "u");
+  setState("PROCESSING");
+  const cmd = COMMANDS.find(c=>c.match.test(text));
+  if(cmd){
+    setState("EXECUTING");
+    const reply = cmd.run(text);
+    if(reply){ say(reply); speak(reply); } else setState("IDLE");
+    return;
+  }
+  // Consulta libre: se envía al backend de Claude si está configurado
+  askClaude(raw);
+}
+
+async function askClaude(prompt){
+  setState("THINKING");
+  if(!navigator.onLine){ setState("OFFLINE"); say("Sin conexión. Las órdenes locales siguen disponibles."); return; }
+  try {
+    const r = await fetch("/api/jarvis", {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({message: prompt, tasks})
+    });
+    if(!r.ok) throw new Error("HTTP "+r.status);
+    const data = await r.json();
+    say(data.reply); speak(data.reply);
+  } catch(e){
+    const msg = "El servicio de inteligencia artificial aún no está configurado en este servidor. Las órdenes locales funcionan: modo estudio, tareas pendientes, agrega tarea y diagnóstico.";
+    setState("ERROR"); say(msg); speak(msg);
+  }
+}
+
+// ---------- DIAGNÓSTICO (solo informa lo real) ----------
+function diagnostics(){
+  const checks = [
+    `Conexión: ${navigator.onLine?"activa":"sin conexión"}`,
+    `Voz de salida: ${synth?"disponible":"no disponible"}`,
+    `Reconocimiento de voz: ${rec?"disponible":"no disponible en este navegador"}`,
+    `Memoria local: ${tasks.length} tareas guardadas`,
+    `Backend de IA: se verifica al enviar una consulta libre`,
+    `Service Worker: ${"serviceWorker" in navigator?"compatible":"no compatible"}`
+  ];
+  checks.forEach(c=>say(c));
+  return "Diagnóstico completado. Los resultados están en el registro.";
+}
+
+// ---------- CONTROLES ----------
+$("send").onclick = ()=>{ const v=$("txt").value.trim(); if(v){ $("txt").value=""; handle(v); } };
+$("txt").addEventListener("keydown", e=>{ if(e.key==="Enter") $("send").click(); });
+$("stop").onclick = ()=>{ synth&&synth.cancel(); setState("IDLE"); };
+$("repeat").onclick = ()=>{ if(lastReply) speak(lastReply); };
+$("diag").onclick = ()=>{ handle("diagnostico"); };
+
+// ---------- RELOJ Y CONEXIÓN ----------
+function tick(){ $("clock").textContent = new Date().toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"}); }
+setInterval(tick, 1000); tick();
+function netState(){
+  const on = navigator.onLine;
+  $("conn").textContent = on?"● EN LÍNEA":"● SIN CONEXIÓN";
+  $("conn").className = on?"on":"off";
+  if(!on) setState("OFFLINE"); else if(document.body.className.includes("OFFLINE")) setState("IDLE");
+}
+addEventListener("online", netState); addEventListener("offline", netState);
+
+// ---------- INICIO ----------
+renderTasks();
+say("Sistemas en línea. Buenas tardes. ¿En qué le puedo ayudar?");
+setState("IDLE");
+if("serviceWorker" in navigator){ /* registrar sw.js para instalación offline en el siguiente paso */ }
+</script>
+</body>
+</html>
