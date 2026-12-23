@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#020712"><title>J.A.R.V.I.S.</title>
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg">
+<style>
+:root{--c:#35d6ff;--b:#1677ff;--bg:#020712;--p:#061426;--l:#35d6ff38;--t:#d8f3ff;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 60% 10%,#0a2c55,var(--bg) 55%) var(--bg);color:var(--t);font:15px/1.45 system-ui,sans-serif;padding:env(safe-area-inset-top) 12px calc(130px + env(safe-area-inset-bottom));max-width:620px;margin:auto}
+h1{font-size:clamp(40px,13vw,68px);margin:12px 0 0;letter-spacing:.06em;text-shadow:0 0 18px var(--b)}
+h2{font-size:15px;color:var(--c);margin:0 0 8px}
+.sub{margin:0;font-size:20px;font-weight:600}
+.box{background:#061426d9;border:1px solid var(--l);border-radius:12px;padding:12px;margin-top:10px}
+#hero{position:relative;text-align:center}
+#hero svg{width:min(100%,380px)}
+.spin{transform-origin:180px 300px;animation:s 12s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+.floor{transform:translate(0,210px) scaleY(.3)}
+#man{animation:f 6s ease-in-out infinite}@keyframes f{50%{transform:translateY(-6px)}}
+.eye{animation:bl 5s infinite;transform-box:fill-box;transform-origin:center}@keyframes bl{96%{transform:scaleY(.1)}}
+#scan{animation:sc 3.5s linear infinite}@keyframes sc{from{transform:translateY(0)}to{transform:translateY(300px)}}
+#mouth{transform-box:fill-box;transform-origin:center}
+.SPEAKING #mouth{animation:tk .17s infinite alternate}@keyframes tk{to{transform:scaleY(3)}}
+.THINKING .spin{animation-duration:2s}.LISTENING .spin{animation-duration:4s}
+.ERROR #man{filter:hue-rotate(160deg)}
+#wave{display:flex;justify-content:center;align-items:center;gap:3px;height:30px}
+#wave i{width:3px;height:4px;background:var(--c)}
+.SPEAKING #wave i,.LISTENING #wave i{animation:w .45s infinite alternate}
+#wave i:nth-child(3n){animation-delay:.15s!important}#wave i:nth-child(2n){animation-delay:.3s!important}
+@keyframes w{to{height:28px}}
+#status{color:var(--c);font-weight:600}
+.mods{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.mods button{border:0;padding:6px 0;font-size:11px}.mods b{display:block;font-size:22px;color:var(--c)}
+button,input,select{font:inherit;color:var(--t);background:var(--p);border:1px solid var(--l);border-radius:10px;padding:10px;min-height:44px}
+button{color:var(--c)}button:focus-visible,input:focus-visible{outline:2px solid var(--c)}
+#log{min-height:120px;max-height:45vh;overflow:auto}
+.m{white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 10px}.u{color:#8dbdff;text-align:right}
+.row{display:flex;gap:6px;margin-top:8px}.row>*{flex:1;min-width:0}
+.task{display:flex;justify-content:space-between;align-items:center;gap:8px}.urg{color:#ff7b91}
+#bar{position:fixed;left:0;right:0;bottom:0;max-width:620px;margin:auto;background:var(--bg);border-top:1px solid var(--l);padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+#bar .row>button{flex:0 0 auto}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head>
+<body class="IDLE">
+<h1>J.A.R.V.I.S.</h1><p class="sub">Asistente cognitivo personal</p>
+
+<div id="hero">
+<svg viewBox="0 0 360 340" role="img" aria-label="Holograma masculino de JARVIS">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#35d6ff" stop-opacity=".45"/><stop offset="1" stop-color="#1677ff" stop-opacity=".08"/></linearGradient>
+<clipPath id="k"><path id="cara" d="M126 60Q180 22 234 62L240 130 226 188 204 214 180 224 156 214 134 188 120 130Z"/></clipPath></defs>
+<g class="floor" fill="none" stroke="#35d6ff"><g class="spin"><circle cx="180" cy="300" r="150" stroke-dasharray="80 20" stroke-width="3"/><circle cx="180" cy="300" r="115" stroke-dasharray="6 10" stroke-width="5"/><circle cx="180" cy="300" r="75" stroke-width="2"/></g></g>
+<g id="man" fill="url(#g)" stroke="#5fe0ff" stroke-width="1.5" stroke-linejoin="round">
+<path d="M40 310Q52 258 120 242L152 228V200H208V228L240 242Q308 258 320 310Z"/>
+<path d="M126 60Q180 22 234 62L240 130 226 188 204 214 180 224 156 214 134 188 120 130Z"/>
+<path d="M120 108Q104 30 172 26Q214 6 238 42Q256 62 240 112L228 66Q190 82 146 62Q128 76 120 108Z" fill="#1677ff" fill-opacity=".6"/>
+<path d="M120 118q-14-4-8 24l16 18M240 118q14-4 8 24l-16 18" fill="none"/>
+<path d="M136 108l30-5 8 5M224 108l-30-5-8 5M180 115l-7 45 14 2M134 150l22 36M226 150l-22 36M152 228l28 38 28-38M180 266v44" fill="none" stroke-opacity=".7"/>
+<g fill="#cffaff"><path class="eye" d="M141 121q13-9 27 0q-13 7-27 0ZM192 121q14-9 27 0q-13 7-27 0Z"/></g>
+<path d="M162 181q18-6 36 0" fill="none"/><ellipse id="mouth" cx="180" cy="186" rx="15" ry="2" fill="#35d6ff"/>
+<circle cx="247" cy="134" r="17"/><circle cx="247" cy="134" r="8" fill="#35d6ff"/>
+<g clip-path="url(#k)" stroke="none"><rect id="scan" x="110" y="0" width="140" height="7" fill="#9ff" opacity=".35"/></g>
+<text x="180" y="297" text-anchor="middle" fill="#cffaff" stroke="none" font-size="17" letter-spacing="5">J.A.R.V.I.S.</text>
+</g></svg>
+<div id="wave"></div><div id="status" aria-live="polite">En reposo</div><div id="clock"></div>
+</div>
+
+<div class="box mods">
+<button data-c="modo estudio"><b>🧠</b>Estudio</button><button data-c="que tengo pendiente"><b>🗓</b>Tareas</button><button data-c="modo concentracion"><b>⏱</b>Enfoque</button><button data-c="diagnostico"><b>🩺</b>Estado</button><button id="cfgBtn"><b>⚙</b>Ajustes</button>
+</div>
+
+<div class="box" id="cfg" hidden>
+<h2>Ajustes</h2>
+<div class="row"><input id="key" type="password" placeholder="Clave API de Anthropic" autocomplete="off"><button id="save" style="flex:0">Guardar</button></div>
+<div class="row"><select id="voice" aria-label="Voz"></select></div>
+<div class="row"><label>Velocidad <input id="rate" type="range" min=".7" max="1.3" step=".05" value=".95"></label><label>Volumen <input id="vol" type="range" min="0" max="1" step=".1" value="1"></label></div>
+<p><label><input type="checkbox" id="web" style="min-height:0"> Buscar en internet (consume más saldo)</label></p>
+<div class="row"><button id="exp">Exportar memoria</button><button id="imp">Importar</button><button id="wipe">Borrar todo</button></div>
+<input type="file" id="file" accept=".json" hidden>
+</div>
+
+<div class="box" id="log" aria-live="polite"></div>
+<div class="box"><h2>Tareas pendientes</h2><div id="tasks"></div></div>
+
+<div id="bar"><div class="row" style="margin:0"><button id="mic" aria-label="Hablar">🎙</button><input id="txt" placeholder="Pregunte lo que quiera" style="flex:1"><button id="send">Enviar</button></div>
+<div class="row"><button id="stop" style="flex:1">Interrumpir</button><button id="rep" style="flex:1">Repetir</button></div></div>
+
+<script>
+const $=i=>document.getElementById(i);
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem('j_'+k))??d}catch{return d}};
+const set=(k,v)=>{try{localStorage.setItem('j_'+k,JSON.stringify(v))}catch{add('No pude guardar en la memoria del navegador.')}};
+let tasks=get('tasks',[]),hist=get('hist',[]),last='',busy=false,timer;
+$('wave').innerHTML='<i></i>'.repeat(28);
+const NAMES={IDLE:'En reposo',LISTENING:'Escuchando',THINKING:'Procesando',SPEAKING:'Hablando',ERROR:'Error'};
+const state=s=>{document.body.className=s;$('status').textContent=NAMES[s]};
+function add(t,who=''){const p=document.createElement('p');p.className='m '+who;p.textContent=t;$('log').append(p);$('log').scrollTop=1e9}
+
+const synth=window.speechSynthesis;
+function voices(){if(!synth)return;const v=synth.getVoices().filter(v=>v.lang.startsWith('es'));
+$('voice').replaceChildren(...v.map(x=>new Option(x.name+' ('+x.lang+')',x.name)));
+if(get('voice',''))$('voice').value=get('voice','')}
+if(synth){synth.onvoiceschanged=voices;voices()}
+let turn=0;
+function hush(){turn++;synth?.cancel();state('IDLE')}
+function speak(t){last=t;hush();if(!synth)return;const id=turn;
+const parts=t.replace(/[*#`_]/g,'').match(/[^.!?\n]{1,180}[.!?]?/g)||[];
+const v=synth.getVoices().find(v=>v.name===$('voice').value);
+parts.forEach((x,i)=>{const u=new SpeechSynthesisUtterance(x);u.lang=v?.lang||'es-ES';if(v)u.voice=v;
+u.rate=+$('rate').value;u.volume=+$('vol').value;u.pitch=.85;
+u.onstart=()=>id===turn&&state('SPEAKING');u.onend=u.onerror=()=>id===turn&&i===parts.length-1&&state('IDLE');synth.speak(u)})}
+function reply(t){add(t);state('IDLE');speak(t)}
+
+function render(){const box=$('tasks');box.textContent=tasks.length?'':'Sin tareas. Escriba: agrega tarea historia resumen para mañana';
+tasks.sort((a,b)=>a.due-b.due).forEach((t,i)=>{const d=document.createElement('div'),s=document.createElement('span'),b=document.createElement('button');
+const n=Math.round((t.due-new Date().setHours(0,0,0,0))/864e5);
+d.className='task'+(n<2?' urg':'');s.textContent=t.title+' ('+(n<0?'vencida':n==0?'hoy':n==1?'mañana':'en '+n+' días')+')';
+b.textContent='Hecha';b.onclick=()=>{tasks.splice(i,1);set('tasks',tasks);render()};d.append(s,b);box.append(d)})}
+
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]|[¿?¡!]/g,'').replace(/^\s*(oye )?jarvis[, ]*/,'').trim();
+// Las órdenes se comparan con la frase completa para no atrapar preguntas normales
+function command(raw){const t=norm(raw).replace(/\.$/,'');let m;
+if(/^(activa |inicia )?(el )?modo estudio$/.test(t))return 'Modo estudio activado. ¿Qué materia vamos a trabajar?';
+if(/^(que )?(tengo pendiente|mis tareas|organiza mis tareas)$/.test(t))return tasks.length?`Tiene ${tasks.length} pendiente(s). Recomiendo comenzar por: ${tasks[0].title}.`:'No tiene tareas registradas.';
+if(m=t.match(/^(?:agrega|anade|nueva) tarea (.+?)(?: para (hoy|manana|pasado manana))?$/)){
+const days={hoy:0,manana:1,'pasado manana':2}[m[2]]??7,d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+days);
+tasks.push({title:m[1],due:+d});set('tasks',tasks);render();return 'Tarea registrada: '+m[1]+(m[2]?'.':'. Le di un plazo de una semana.')}
+if(/^(activa |inicia )?(el )?modo concentracion$/.test(t)){clearTimeout(timer);timer=setTimeout(()=>reply('Veinte minutos cumplidos. Buen trabajo. Tómese cinco de descanso.'),12e5);return 'Veinte minutos de concentración, a partir de ahora. Mantenga la aplicación abierta.'}
+if(/^(realiza un )?diagnostico$/.test(t))return `Conexión: ${navigator.onLine?'activa':'sin conexión'}.\nClave API: ${get('key','')?'guardada (se verifica al preguntar)':'no configurada'}.\nVoz: ${synth?'disponible':'no disponible'}.\nMicrófono: ${SR?'compatible':'no compatible'}.\nTareas en memoria: ${tasks.length}.`;
+const calc=t.replace(/^cuanto es /,'').replace(/x/g,'*').replace(/,/g,'.').replace(/\^/g,'**');
+if(/^[\d\s+\-*/().]+$/.test(calc)&&/\d\s*[+\-*/]/.test(calc))try{const r=Function('return '+calc)();if(Number.isFinite(r))return 'Resultado: '+(+r.toFixed(8))}catch{}
+}
+
+async function claude(q){
+const tools=$('web').checked?[{type:'web_search_20250305',name:'web_search',max_uses:3}]:undefined;
+const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':get('key',''),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+body:JSON.stringify({model:'claude-sonnet-5-6',max_tokens:4000,tools,
+system:`Eres J.A.R.V.I.S.: elegante, analítico, tranquilo y levemente sarcástico. Tratas de usted. Respondes en español, sin muletillas ni formato Markdown, breve salvo que pidan detalle. Ayudas a un estudiante de secundaria a comprender, paso a paso. Admites lo que no sabes y no finges acciones. Fecha: ${new Date().toLocaleString('es')}. Tareas: ${tasks.map(t=>t.title).join('; ')||'ninguna'}.`,
+messages:[...hist,{role:'user',content:q}]})});
+const d=await r.json();
+if(!r.ok)throw Error(r.status===401?'La clave no es válida':d.error?.message||r.status);
+return d.content.filter(b=>b.type==='text').map(b=>b.text).join('').trim()||'No obtuve una respuesta. Intente reformularla.'}
+
+async function wiki(q){
+const u='https://es.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=1&prop=extracts&exintro=1&explaintext=1&exsentences=3&gsrsearch='+encodeURIComponent(q);
+const p=Object.values((await (await fetch(u)).json()).query?.pages||{})[0];
+return p?`Según Wikipedia, «${p.title}»: ${p.extract}\n\n(Modo sin clave: para respuestas completas, añádala en Ajustes.)`:'Sin clave API solo puedo consultar Wikipedia, y no encontré nada. Añada la clave en Ajustes.'}
+
+async function handle(q){q=q.trim();if(!q||busy)return;hush();add(q,'u');
+const c=command(q);if(c)return reply(c);
+if(!navigator.onLine)return reply('Sin conexión. Solo funcionan las órdenes locales.');
+busy=true;state('THINKING');
+try{const key=get('key',''),a=await (key?claude(q):wiki(q));
+if(key){hist=[...hist,{role:'user',content:q},{role:'assistant',content:a}].slice(-16);set('hist',hist)}reply(a)}
+catch(e){add('No pude responder: '+e.message);state('ERROR')}
+busy=false}
+
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec;
+if(SR){rec=new SR();rec.lang='es-ES';rec.onresult=e=>handle(e.results[0][0].transcript);
+rec.onerror=e=>{add('Micrófono: '+(e.error==='not-allowed'?'permiso denegado. Actívelo en el candado de la barra de direcciones.':'no le escuché. Intente de nuevo.'))};
+rec.onend=()=>{if(document.body.className==='LISTENING')state('IDLE')}}
+$('mic').onclick=()=>{if(!rec)return add('Este navegador no reconoce voz. Use Chrome.');hush();try{rec.start();state('LISTENING')}catch{rec.stop()}};
+$('send').onclick=()=>{if(busy)return;const v=$('txt').value;$('txt').value='';handle(v)};
+$('txt').onkeydown=e=>e.key==='Enter'&&$('send').click();
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>handle(b.dataset.c));
+$('stop').onclick=hush;$('rep').onclick=()=>last&&speak(last);
+$('cfgBtn').onclick=()=>$('cfg').hidden=!$('cfg').hidden;
+$('save').onclick=()=>{const k=$('key').value.trim();if(!k)return;set('key',k);$('key').value='';add('Clave guardada en este teléfono.')};
+$('voice').onchange=()=>set('voice',$('voice').value);
+$('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({tasks,hist})]));a.download='jarvis-memoria.json';a.click()};
+$('imp').onclick=()=>$('file').click();
+$('file').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d.tasks)||!Array.isArray(d.hist))throw 0;tasks=d.tasks;hist=d.hist;set('tasks',tasks);set('hist',hist);render();add('Memoria importada.')}catch{add('Ese archivo no es una memoria válida.')}};
+$('wipe').onclick=()=>{if($('wipe').textContent!=='¿Seguro?'){$('wipe').textContent='¿Seguro?';return}
+['tasks','hist','key','voice'].forEach(k=>localStorage.removeItem('j_'+k));location.reload()};
+setInterval(()=>$('clock').textContent=new Date().toLocaleString('es',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}),1000);
+render();add('Sistemas en línea. ¿En qué puedo ayudarle?');
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
